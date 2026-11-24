@@ -1,0 +1,21 @@
+services:
+  # Ishlab chiqarish (production): http://localhost:8080
+  shop:
+    build: .
+    container_name: yorqin-bozor
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # Ishlab chiqish (kod o'zgarsa avtomat yangilanadi): http://localhost:5173
+  # Ishga tushirish:  docker compose --profile dev up dev
+  dev:
+    profiles: ["dev"]
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - /app/node_modules
