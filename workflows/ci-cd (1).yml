@@ -1,0 +1,61 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Test va build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint --if-present
+
+      - run: npm test --if-present -- --passWithNoTests
+
+      - name: Build
+        run: npm run build
+
+      - name: Build papkasini tayyorlash
+        run: |
+          # Vite "dist", Create React App "build" papkasiga chiqaradi
+          if [ -d dist ]; then mv dist site; else mv build site; fi
+          # Sahifa yangilanganda 404 chiqmasligi uchun
+          echo "/* /index.html 200" > site/_redirects
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+
+  deploy:
+    name: Netlify'ga deploy
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site/
+
+      - name: Deploy
+        run: npx --yes netlify-cli deploy --dir=site --prod
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
